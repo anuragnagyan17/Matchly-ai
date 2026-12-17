@@ -1,0 +1,33 @@
+services:
+  backend:
+    build: ./backend
+    container_name: matchly-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - mongo
+      - redis
+    volumes:
+      - ./backend:/app
+
+  mongo:
+    image: mongo:7
+    container_name: matchly-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: matchly-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo_data:

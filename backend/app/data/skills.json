@@ -1,0 +1,15 @@
+[
+  "python", "java", "javascript", "typescript", "c++", "c#", "go", "rust",
+  "react", "angular", "vue", "node.js", "express", "fastapi", "django", "flask",
+  "spring boot", "next.js", "redux", "html", "css", "tailwind", "bootstrap",
+  "mongodb", "mysql", "postgresql", "sql", "redis", "elasticsearch", "cassandra",
+  "firebase", "dynamodb",
+  "docker", "kubernetes", "jenkins", "ci/cd", "terraform", "ansible",
+  "aws", "azure", "gcp", "git", "github", "gitlab", "linux", "nginx",
+  "machine learning", "deep learning", "nlp", "computer vision", "llm",
+  "langchain", "langgraph", "rag", "transformers", "pytorch", "tensorflow",
+  "scikit-learn", "pandas", "numpy", "opencv", "huggingface",
+  "rest api", "graphql", "grpc", "microservices", "websocket", "kafka",
+  "rabbitmq", "celery", "agile", "scrum", "unit testing", "pytest", "jest",
+  "oauth", "jwt", "data structures", "algorithms", "system design"
+]
