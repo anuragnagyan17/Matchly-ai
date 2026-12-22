@@ -1,204 +1,180 @@
 # Matchly.ai
 
-AI-powered Resume ↔ Job Description matcher. Upload a resume and a job
-description, and Matchly.ai returns a match score, the skills you're
-missing, and AI-generated suggestions on how to improve your resume for
-that specific job.
+AI-powered Resume-to-Job-Description matcher that scores semantic fit, surfaces missing skills, and generates actionable resume improvements.
 
-Built by a full-stack MERN developer moving into Python/AI backend
-engineering — the project intentionally pairs a Python/FastAPI AI backend
-with the same MongoDB/Redis/Docker stack used in production systems.
+**[Live Demo](https://your-vercel-url.vercel.app)** · **[Interactive API Docs](https://your-render-url.onrender.com/docs)**
+
+---
+
+## Preview
+
+> Add a screenshot or GIF of the `/dashboard` Overview here (e.g. `![Matchly.ai Dashboard](./docs/dashboard.png)`).
+
+---
+
+## Features
+
+- **Semantic Resume-to-JD Scoring:** Computes cosine similarity between Gemini embeddings of your resume (PDF/DOCX) and target job description.
+- **Explainable Skill-Gap Detection:** Cross-references both documents against a curated tech-skill taxonomy to list exact matched and missing skills.
+- **Structured AI Suggestions:** Prompts Gemini in JSON mode to return 3–5 concrete, role-specific resume edits.
+- **Analytics Dashboard (`/dashboard`):** Tracks total resumes analyzed, average ATS score, monthly trends, top skill gaps, and recent analyses.
+- **Job & Application Tracking (`/job-matches`, `/saved-jobs`, `/history`):** Label matches with job title and company, bookmark favorites, update application status (`not_applied`, `applied`, `interviewing`, `rejected`, `offer`), and filter/sort full history.
+- **Read-Only Demo Mode:** Visitors can explore the full dashboard with realistic sample data without creating an account.
+- **Authentication & Account Management:** JWT-based registration, login, profile updates, password changes, and account deletion (`/settings`).
+
+---
+
+## Tech Stack
+
+| Layer                | Technology                                                          |
+| -------------------- | ------------------------------------------------------------------- |
+| **Frontend**         | React 18, Vite, Tailwind CSS, React Router, Recharts, Framer Motion |
+| **Backend**          | Python 3.12, FastAPI (MVC), Motor (async MongoDB), PyJWT, bcrypt    |
+| **AI / Embeddings**  | Google Gemini (`gemini-embedding-001`, `gemini-3.5-flash-lite`)     |
+| **Database & Cache** | MongoDB Atlas, Redis (optional embedding cache)                     |
+| **Deployment**       | Docker, Render (backend), Vercel (frontend)                         |
+
+---
 
 ## Architecture
 
 ```
-┌──────────────┐      multipart/form-data       ┌───────────────────┐
-│ React + Vite │ ─────────────────────────────▶ │   FastAPI (MVC)   │
-│  (Tailwind)  │      + JWT Bearer Auth         │                   │
-└──────────────┘                                 └─────────┬─────────┘
-                                                             │
-                     ┌───────────────────────────────────────┼───────────────────────────┐
-                     ▼                                       ▼                           ▼
-            ┌─────────────────┐                   ┌───────────────────┐        ┌──────────────────┐
-            │ Text extraction │                   │  Gemini Embeddings │        │  Gemini LLM call  │
-            │ (pdf / docx)    │                   │  (text-embedding-  │        │  (suggestions,    │
-            └─────────────────┘                   │   004)             │        │   JSON mode)      │
-                     │                              └─────────┬──────────┘        └─────────┬─────────┘
-                     │                                        │                             │
-                     ▼                                        ▼                             │
-            ┌─────────────────┐                   ┌───────────────────┐                     │
-            │ Skill-keyword   │                   │ Cosine similarity  │                     │
-            │ overlap (JSON   │                   │ → match score      │                     │
-            │ taxonomy)       │                   └─────────────────────┘                     │
-            └─────────────────┘                                                                │
-                     │                                                                          │
-                     └──────────────────────────────┬───────────────────────────────────────────┘
-                                                      ▼
-                                           ┌─────────────────────┐
-                                           │  MongoDB (history)   │
-                                           │  Redis (embedding     │
-                                           │  cache)                │
-                                           └─────────────────────┘
+┌──────────────────┐     HTTPS + JWT Bearer     ┌──────────────────────┐
+│  React + Vite    │ ─────────────────────────▶ │   FastAPI (MVC)      │
+│  (Tailwind CSS)  │                            │  routes/controllers  │
+└──────────────────┘                            └──────────┬───────────┘
+                                                           │
+            ┌──────────────────────────────────────────────┼──────────────────────────────┐
+            ▼                                              ▼                              ▼
+┌───────────────────────┐                      ┌───────────────────────┐      ┌───────────────────────┐
+│ Text Extraction       │                      │ Gemini Embeddings     │      │ Gemini LLM (JSON)     │
+│ (pdfplumber / docx)   │                      │ (gemini-embedding-001)│      │ (3.5-flash-lite)      │
+└───────────┬───────────┘                      └───────────┬───────────┘      └───────────┬───────────┘
+            │                                              │                              │
+            ▼                                              ▼                              │
+┌───────────────────────┐                      ┌───────────────────────┐                  │
+│ Skill-Gap Taxonomy    │                      │ Cosine Similarity     │                  │
+│ (app/data/skills.json)│                      │ (0–100% match score)  │                  │
+└───────────┬───────────┘                      └───────────┬───────────┘                  │
+            │                                              │                              │
+            └──────────────────────────────────────────────┼──────────────────────────────┘
+                                                           ▼
+                                            ┌──────────────────────────────┐
+                                            │ MongoDB Atlas (users/matches)│
+                                            │ Redis (embedding cache)      │
+                                            └──────────────────────────────┘
 ```
 
-## How the AI actually works (for your interview pitch)
+---
 
-1. **Embeddings + semantic similarity** — the resume and JD are each
-   converted into a vector via Gemini's `text-embedding-004` model. We
-   compute cosine similarity between the two vectors to get a 0–100%
-   match score. This captures *meaning*, not just keyword overlap (e.g.
-   "built REST APIs" matches "backend development experience" even with
-   zero shared words).
-2. **Explainable skill-gap detection** — in parallel, we run a keyword
-   pass against a curated taxonomy of ~90 real tech skills, so we can
-   show *exactly* which required skills are present vs. missing. This is
-   deliberately separate from the embedding score because embeddings
-   alone aren't explainable — recruiters and candidates both want to see
-   *why* a score is what it is.
-3. **LLM-generated suggestions** — Gemini is prompted (with JSON mode,
-   so output is structured and reliable) to generate specific,
-   actionable resume improvements based on the actual gap between the
-   two documents.
-4. **Redis caching** — embeddings are cached by a hash of the input
-   text, so re-matching the same JD against multiple resumes (or vice
-   versa) doesn't re-pay the embedding API cost.
-5. **MongoDB** stores user accounts and per-user match history, powering
-   the analytics dashboard (`/api/dashboard`), skill mastery tracking
-   (`/api/stats`), and match history (`/api/history`).
-6. **JWT Authentication** — `bcrypt` password hashing and `PyJWT`
-   24-hour bearer tokens protect all match, analytics, and account routes.
+## How It Works
 
-**One-line pitch:** "Matchly.ai uses Gemini embeddings for semantic
-resume-JD matching, combines that with explainable keyword-level skill
-gap analysis, and uses an LLM to generate targeted resume improvement
-suggestions — with Redis caching and MongoDB for history, containerized
-with Docker."
+**Hybrid Semantic + Explainable Scoring:** Pure keyword matching misses paraphrased experience (e.g., "built REST APIs" vs. "backend development"), while pure vector similarity is a black box. Matchly.ai runs both in parallel: Gemini's `gemini-embedding-001` generates document/query embeddings for cosine similarity, while a deterministic pass against `app/data/skills.json` surfaces exact matched and missing skills. This gives candidates both a semantic score and an explainable checklist.
 
-## Setup (no Docker — recommended if you're low on disk space)
+**Caching with Graceful Degradation:** Embedding API calls are the primary latency and cost bottleneck. Each resume/JD text is SHA-256 hashed and cached in Redis (`7-day` TTL). If Redis is unconfigured or unreachable, the service logs a warning and falls back to calling Gemini directly rather than failing the request.
 
-This runs the backend directly with Python, and uses **free cloud-hosted
-MongoDB and Redis** instead of local installs, so nothing but Python
-packages touches your disk.
+**MVC Backend & Per-User Analytics:** The FastAPI backend separates routes, controllers, models, and services. All match records are scoped by `user_id` via `PyJWT` bearer middleware, enabling `/api/dashboard` and `/api/stats` to aggregate real-time monthly trends, skill-gap frequencies, and per-skill mastery percentages directly from MongoDB.
 
-1. **Get a free Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey).
+---
 
-2. **Create a free MongoDB Atlas cluster** (takes ~3 minutes):
-   - Sign up at [mongodb.com/cloud/atlas/register](https://www.mongodb.com/cloud/atlas/register)
-   - Create a free M0 cluster, create a database user, and allow network
-     access from your current IP (or `0.0.0.0/0` for simplicity while
-     developing)
-   - Copy the connection string (starts with `mongodb+srv://`)
+## Local Setup
 
-3. **Create a free Redis Cloud database** (takes ~2 minutes):
-   - Sign up at [redis.io/try-free](https://redis.io/try-free/)
-   - Create a free 30MB database
-   - Copy the connection details into a URL like
-     `redis://default:<password>@<host>:<port>`
-   - *(Optional: you can skip this entirely — the app now works fine
-     without Redis, it just won't cache embeddings between requests.)*
+### 1. Backend
 
-4. **Set up your environment:**
-   ```bash
-   cd backend
-   cp .env.example .env
-   # edit .env: paste your GEMINI_API_KEY, JWT_SECRET, MONGO_URI, and REDIS_URL
-   ```
+```bash
+cd backend
+cp .env.example .env
+# Add your GEMINI_API_KEY, JWT_SECRET, MONGO_URI, and optional REDIS_URL
 
-5. **Create a virtual environment and install dependencies:**
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate   # on Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
 
-6. **Run the server:**
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
+Backend runs at `http://localhost:8000` (Swagger UI at `http://localhost:8000/docs`).
 
-7. API is live at `http://localhost:8000`. Interactive docs (test
-   everything from the browser, no curl needed) at
-   `http://localhost:8000/docs`.
+### 2. Frontend
 
-8. **Run the frontend (in a separate terminal):**
-   ```bash
-   cd frontend
-   cp .env.example .env
-   npm install
-   npm run dev
-   ```
-   Frontend is live at `http://localhost:5173`.
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
 
-## Setup (with Docker — alternative, if you later have the disk space)
+Frontend runs at `http://localhost:5173`.
+
+### Docker (Alternative)
 
 ```bash
 cp backend/.env.example backend/.env
-# edit backend/.env, use the "local Docker setup" values instead
+# Configure backend/.env
 docker compose up --build
 ```
 
-The `Dockerfile` and `docker-compose.yml` are kept in this repo either
-way — it's worth mentioning in interviews that the app is containerized
-and cloud-DB-ready, even if you developed it locally without Docker.
+---
 
-## API Endpoints
+## API Reference
 
-### Auth
-- `POST /api/auth/register` — Register a new user and return a JWT
-- `POST /api/auth/login` — Authenticate and return a JWT
-- `GET /api/auth/me` — Get current user profile (protected)
-- `PATCH /api/auth/me` — Update name and/or email (protected)
+### Authentication
+
+- `POST /api/auth/register` — Create account, returns JWT + user profile
+- `POST /api/auth/login` — Authenticate, returns JWT + user profile
+- `GET /api/auth/me` — Get current user (protected)
+- `PATCH /api/auth/me` — Update name/email (protected)
 - `PATCH /api/auth/me/password` — Change password with `bcrypt` verification (protected)
 - `DELETE /api/auth/me` — Delete account and all match records (protected)
 
 ### Matching, Analytics & Contact
-- `POST /api/match` — Analyze resume against JD (protected, optional `job_title` & `company`)
-- `PATCH /api/match/{match_id}/save` — Toggle saved/bookmarked state (protected)
+
+- `POST /api/match` — Analyze resume against JD (protected; optional `job_title`, `company`)
+- `PATCH /api/match/{match_id}/save` — Toggle saved state (protected)
 - `PATCH /api/match/{match_id}/status` — Update application status (protected)
-- `GET /api/history` — Get user's match history with optional `?saved=true` and `?status=` filters (protected)
-- `GET /api/stats` — Get user's match stats and per-skill mastery (protected)
-- `GET /api/dashboard` — Get full analytics dashboard data (protected)
-- `POST /api/contact` — Submit a public contact query (no auth required)
+- `GET /api/history` — List matches with optional `?saved=true` and `?status=` filters (protected)
+- `GET /api/stats` — Aggregate match count, average score, and per-skill mastery (protected)
+- `GET /api/dashboard` — Full analytics payload for `/dashboard` (protected)
+- `POST /api/contact` — Submit a public contact query
 
-## Deployment (Render + Vercel)
-
-### Backend on Render
-- **Root Directory:** `backend`
-- **Build Command:** `pip install -r requirements.txt`
-- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Environment Variables:** `GEMINI_API_KEY`, `JWT_SECRET`, `MONGO_URI`, `MONGO_DB_NAME`, and optional `REDIS_URL`
-
-### Frontend on Vercel
-- **Root Directory:** `frontend`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Environment Variables:** `VITE_API_BASE=https://<your-render-backend-url>`
-
-## Try it
+### Sample Request
 
 ```bash
 curl -X POST http://localhost:8000/api/match \
   -H "Authorization: Bearer <your_jwt_token>" \
   -F "resume_file=@/path/to/resume.pdf" \
-  -F "jd_text=We need a Python developer with FastAPI, Docker, and AWS experience..."
+  -F "job_title=Senior Backend Engineer" \
+  -F "company=Acme Corp" \
+  -F "jd_text=We need a Python developer with FastAPI, Docker, and AWS experience."
 ```
 
-Response:
+### Sample Response
+
 ```json
 {
-  "match_id": "...",
+  "match_id": "7f08046f-ee48-4b7b-ad3e-762b403c71a2",
   "match_score": 78.4,
   "matched_skills": ["python", "docker", "fastapi"],
   "missing_skills": ["aws"],
   "suggestions": [
-    "Highlight any cloud deployment experience, even personal projects, to address the AWS gap.",
-    "..."
-  ]
+    "Highlight any cloud deployment experience on AWS in your projects section."
+  ],
+  "job_title": "Senior Backend Engineer",
+  "company": "Acme Corp",
+  "saved": false,
+  "status": "not_applied"
 }
 ```
 
-## Tomorrow (Day 2)
-- React dashboard: upload form + results page with a skill-match radar
-  chart
-- Deploy backend (Render/Railway) + frontend (Vercel) for a live demo
-  link
+---
+
+## Roadmap
+
+- **Resume Builder** — Guided resume editor tailored to target job descriptions
+- **History Pagination** — Server-side pagination for users with 200+ match records
+- **Export Reports** — Downloadable PDF summary of match score and skill-gap recommendations
+
+---
+
+## Author
+
+**Anurag Nagyan** — [GitHub](https://github.com/anuragnagyan17) · [LinkedIn](https://linkedin.com/in/your-profile) · `anuragnagyan8@gmail.com`
