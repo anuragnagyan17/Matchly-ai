@@ -151,11 +151,28 @@ and cloud-DB-ready, even if you developed it locally without Docker.
 - `PATCH /api/auth/me/password` — Change password with `bcrypt` verification (protected)
 - `DELETE /api/auth/me` — Delete account and all match records (protected)
 
-### Matching & Analytics (all protected)
-- `POST /api/match` — Analyze resume against JD
-- `GET /api/history` — Get user's match history
-- `GET /api/stats` — Get user's match stats and per-skill mastery
-- `GET /api/dashboard` — Get full analytics dashboard data
+### Matching, Analytics & Contact
+- `POST /api/match` — Analyze resume against JD (protected, optional `job_title` & `company`)
+- `PATCH /api/match/{match_id}/save` — Toggle saved/bookmarked state (protected)
+- `PATCH /api/match/{match_id}/status` — Update application status (protected)
+- `GET /api/history` — Get user's match history with optional `?saved=true` and `?status=` filters (protected)
+- `GET /api/stats` — Get user's match stats and per-skill mastery (protected)
+- `GET /api/dashboard` — Get full analytics dashboard data (protected)
+- `POST /api/contact` — Submit a public contact query (no auth required)
+
+## Deployment (Render + Vercel)
+
+### Backend on Render
+- **Root Directory:** `backend`
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Environment Variables:** `GEMINI_API_KEY`, `JWT_SECRET`, `MONGO_URI`, `MONGO_DB_NAME`, and optional `REDIS_URL`
+
+### Frontend on Vercel
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variables:** `VITE_API_BASE=https://<your-render-backend-url>`
 
 ## Try it
 

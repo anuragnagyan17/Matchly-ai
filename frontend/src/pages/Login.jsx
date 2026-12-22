@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
+import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -26,9 +27,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen px-4 sm:px-8">
-      <div className="max-w-5xl mx-auto">
-        <Header />
+    <div className="min-h-screen flex flex-col">
+      <div className="flex-1 px-4 sm:px-8 pb-16">
+        <div className="max-w-5xl mx-auto">
+          <Header />
 
         <div className="max-w-md mx-auto mt-12 rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
           <h1 className="font-display font-semibold text-2xl tracking-tight">
@@ -91,7 +93,9 @@ export default function Login() {
             </Link>
           </p>
         </div>
+        </div>
       </div>
+      <Footer />
     </div>
   );
 }

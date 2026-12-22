@@ -23,6 +23,7 @@ mongo_client = AsyncIOMotorClient(settings.MONGO_URI)
 db = mongo_client[settings.MONGO_DB_NAME]
 matches_collection = db["matches"]
 users_collection = db["users"]
+contact_queries_collection = db["contact_queries"]
 
 redis_client = (
     redis.from_url(settings.REDIS_URL, decode_responses=True)

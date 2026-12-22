@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
+import { useDemo } from "../context/DemoContext";
 
 export default function UploadForm({ onSubmit, loading }) {
+  const { isDemoMode } = useDemo();
   const [resumeFile, setResumeFile] = useState(null);
+  const [jobTitle, setJobTitle] = useState("");
+  const [company, setCompany] = useState("");
   const [jdText, setJdText] = useState("");
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef(null);
@@ -12,11 +16,11 @@ export default function UploadForm({ onSubmit, loading }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (!resumeFile || !jdText.trim()) return;
-    onSubmit({ resumeFile, jdText });
+    if (isDemoMode || !resumeFile || !jdText.trim()) return;
+    onSubmit({ resumeFile, jdText, jobTitle, company });
   }
 
-  const canSubmit = resumeFile && jdText.trim().length > 20 && !loading;
+  const canSubmit = !isDemoMode && resumeFile && jdText.trim().length > 20 && !loading;
 
   return (
     <form
@@ -75,7 +79,34 @@ export default function UploadForm({ onSubmit, loading }) {
         )}
       </label>
 
-      <label className="block mt-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+        <label className="block">
+          <span className="text-sm font-medium text-ink">
+            Job title <span className="text-muted font-normal">(optional)</span>
+          </span>
+          <input
+            type="text"
+            value={jobTitle}
+            onChange={(e) => setJobTitle(e.target.value)}
+            placeholder="e.g. Senior Backend Engineer"
+            className="mt-1.5 w-full rounded-lg border border-border bg-canvas/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium text-ink">
+            Company <span className="text-muted font-normal">(optional)</span>
+          </span>
+          <input
+            type="text"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            placeholder="e.g. Acme Corp"
+            className="mt-1.5 w-full rounded-lg border border-border bg-canvas/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand"
+          />
+        </label>
+      </div>
+
+      <label className="block mt-4">
         <span className="text-sm font-medium text-ink">Job description</span>
         <textarea
           value={jdText}
@@ -85,6 +116,13 @@ export default function UploadForm({ onSubmit, loading }) {
           className="mt-2 w-full rounded-lg border border-border bg-canvas/50 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand resize-none"
         />
       </label>
+
+      {isDemoMode && (
+        <p className="mt-4 text-xs text-muted">
+          This is a read-only demo — register for your own account to analyze
+          resumes.
+        </p>
+      )}
 
       <button
         type="submit"

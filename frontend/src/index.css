@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --app-background:
+    radial-gradient(ellipse at top left, rgba(139, 92, 246, 0.16), transparent 55%),
+    radial-gradient(ellipse at bottom right, rgba(34, 211, 238, 0.14), transparent 55%),
+    #F8F9FC;
+}
+
 body {
-  @apply bg-canvas text-ink font-body antialiased;
+  @apply text-ink font-body antialiased;
+  background: var(--app-background);
+  min-height: 100vh;
 }

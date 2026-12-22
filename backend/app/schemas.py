@@ -1,6 +1,8 @@
-from typing import List
+from typing import List, Literal
 
 from pydantic import BaseModel
+
+MatchStatus = Literal["not_applied", "applied", "interviewing", "rejected", "offer"]
 
 
 class MatchResponse(BaseModel):
@@ -9,6 +11,10 @@ class MatchResponse(BaseModel):
     matched_skills: List[str]
     missing_skills: List[str]
     suggestions: List[str]
+    job_title: str | None = None
+    company: str | None = None
+    saved: bool = False
+    status: MatchStatus = "not_applied"
 
 
 class HistoryItem(BaseModel):
@@ -16,6 +22,18 @@ class HistoryItem(BaseModel):
     match_score: float
     missing_skills: List[str]
     created_at: str
+    job_title: str | None = None
+    company: str | None = None
+    saved: bool = False
+    status: MatchStatus = "not_applied"
+
+
+class SaveMatchRequest(BaseModel):
+    saved: bool | None = None
+
+
+class UpdateStatusRequest(BaseModel):
+    status: MatchStatus
 
 
 class SkillStat(BaseModel):

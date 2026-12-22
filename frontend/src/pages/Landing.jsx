@@ -1,7 +1,10 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import ScoreRing from "../components/ScoreRing";
+import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
+import { useDemo } from "../context/DemoContext";
+import logoWordmark from "../assets/logo-wordmark.png";
 
 const heroContainer = {
   hidden: { opacity: 0 },
@@ -46,39 +49,66 @@ const features = [
 
 export default function Landing() {
   const { user } = useAuth();
+  const { enterDemoMode } = useDemo();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F7FB] text-[#14152B]">
       {/* Gradient hero + floating pill navbar */}
-      <div className="bg-gradient-to-b from-[#3F2DD9]/12 via-[#7B5CFF]/6 to-transparent pb-24">
+      <div
+        className="pb-24"
+        style={{
+          background:
+            "linear-gradient(135deg, #D8E3FF 0%, #E8EDFB 45%, #FBFBFE 100%)",
+        }}
+      >
         {/* Floating pill navbar */}
         <div className="pt-5 px-4 sm:px-8">
-          <nav className="max-w-5xl mx-auto rounded-full bg-white/95 backdrop-blur border border-slate-200/80 shadow-sm px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-2.5 shrink-0">
-              <div className="h-8 w-8 rounded-lg bg-[#3F2DD9] flex items-center justify-center">
-                <span className="text-white font-display font-semibold text-sm">
-                  M
-                </span>
-              </div>
-              <span className="font-display font-semibold text-base sm:text-lg tracking-tight">
-                Matchly<span className="text-[#3F2DD9]">.ai</span>
-              </span>
+          <nav className="max-w-5xl mx-auto rounded-full bg-white/70 backdrop-blur-md border border-white/60 shadow-sm px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+            <Link to="/" className="flex items-center shrink-0">
+              <img
+                src={logoWordmark}
+                alt="Matchly.ai"
+                className="h-24 w-auto object-contain"
+              />
             </Link>
 
-            <div className="hidden md:flex items-center gap-6 text-sm text-[#5B5F79]">
-              <Link to="/" className="hover:text-[#14152B] transition-colors">
+            <div className="hidden md:flex items-center gap-1.5 text-sm">
+              <Link
+                to="/"
+                className={`rounded-full px-4 py-2 font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
+                  pathname === "/"
+                    ? "bg-brand/10 text-brand"
+                    : "text-ink hover:bg-brand/10 hover:text-brand"
+                }`}
+              >
                 Home
               </Link>
               <a
                 href="#how-it-works"
-                className="hover:text-[#14152B] transition-colors"
+                className="rounded-full px-4 py-2 font-medium text-ink hover:bg-brand/10 hover:text-brand transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40"
               >
                 How it works
               </a>
+              <Link
+                to="/careers"
+                className={`rounded-full px-4 py-2 font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
+                  pathname === "/careers"
+                    ? "bg-brand/10 text-brand"
+                    : "text-ink hover:bg-brand/10 hover:text-brand"
+                }`}
+              >
+                Careers
+              </Link>
               {user && (
                 <Link
                   to="/dashboard"
-                  className="hover:text-[#14152B] transition-colors"
+                  className={`rounded-full px-4 py-2 font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
+                    pathname === "/dashboard"
+                      ? "bg-brand/10 text-brand"
+                      : "text-ink hover:bg-brand/10 hover:text-brand"
+                  }`}
                 >
                   Dashboard
                 </Link>
@@ -89,7 +119,7 @@ export default function Landing() {
               {user ? (
                 <Link
                   to="/dashboard"
-                  className="rounded-full bg-[#3F2DD9] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#3F2DD9]/90 transition-colors"
+                  className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark hover:scale-[1.02] hover:shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40"
                 >
                   Go to dashboard
                 </Link>
@@ -97,13 +127,13 @@ export default function Landing() {
                 <>
                   <Link
                     to="/login"
-                    className="text-sm font-medium text-[#5B5F79] hover:text-[#14152B] transition-colors px-2 py-1"
+                    className="rounded-full px-3.5 py-2 text-sm font-medium text-ink hover:bg-brand/10 hover:text-brand transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40"
                   >
                     Log in
                   </Link>
                   <Link
                     to="/register"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#3F2DD9] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#3F2DD9]/90 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark hover:scale-[1.02] hover:shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40"
                   >
                     Sign up
                     <span aria-hidden="true">→</span>
@@ -158,6 +188,16 @@ export default function Landing() {
             >
               Get started
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                enterDemoMode();
+                navigate("/dashboard");
+              }}
+              className="rounded-lg border border-brand/30 bg-white px-6 py-3 text-sm font-medium text-brand hover:bg-brand/5 transition-colors"
+            >
+              View live demo
+            </button>
             <a
               href="#how-it-works"
               className="rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-medium text-[#14152B] hover:bg-slate-50 transition-colors"
@@ -241,27 +281,7 @@ export default function Landing() {
         </div>
       </motion.section>
 
-      {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200/80 px-4 sm:px-8">
-        <div className="max-w-5xl mx-auto py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#5B5F79]">
-          <div className="flex items-center gap-2">
-            <span className="font-display font-semibold text-[#14152B]">
-              Matchly<span className="text-[#3F2DD9]">.ai</span>
-            </span>
-            <span>—</span>
-            <span>Resume-to-JD matching built for clarity.</span>
-          </div>
-          <p>
-            Returning user?{" "}
-            <Link
-              to="/login"
-              className="text-[#3F2DD9] font-medium hover:underline transition-colors"
-            >
-              Log in
-            </Link>
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

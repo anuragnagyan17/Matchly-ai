@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import logoWordmark from "../assets/logo-wordmark.png";
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -12,13 +13,8 @@ export default function Header() {
 
   return (
     <header className="flex items-center justify-between py-6">
-      <Link to="/" className="flex items-center gap-2.5">
-        <div className="h-8 w-8 rounded-lg bg-brand flex items-center justify-center">
-          <span className="text-white font-display font-semibold text-sm">M</span>
-        </div>
-        <span className="font-display font-semibold text-lg tracking-tight">
-          Matchly<span className="text-brand">.ai</span>
-        </span>
+      <Link to="/" className="flex items-center">
+        <img src={logoWordmark} alt="Matchly.ai" className="h-24 w-auto object-contain" />
       </Link>
 
       {user ? (

@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import HTTPException, UploadFile
+from fastapi import HTTPException, UploadFile, status
 
 from app.database import matches_collection
 from app.schemas import (
     DashboardResponse,
     HistoryItem,
     MatchResponse,
+    MatchStatus,
     MonthlyTrendItem,
     RecentAnalysisItem,
     SkillGapItem,
@@ -25,6 +26,8 @@ async def match_resume_to_jd(
     jd_text: str | None,
     jd_file: UploadFile | None,
     current_user: dict,
+    job_title: str | None = None,
+    company: str | None = None,
 ) -> MatchResponse:
     """Run semantic + keyword matching and store the result scoped to the current user."""
     if not jd_text and not jd_file:
@@ -48,6 +51,9 @@ async def match_resume_to_jd(
     matched_skills, missing_skills = compare_skills(resume_text, jd_text)
     suggestions = await generate_suggestions(resume_text, jd_text, missing_skills)
 
+    clean_title = job_title.strip() if job_title and job_title.strip() else None
+    clean_company = company.strip() if company and company.strip() else None
+
     match_id = str(uuid4())
     record = {
         "match_id": match_id,
@@ -56,6 +62,10 @@ async def match_resume_to_jd(
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
         "suggestions": suggestions,
+        "job_title": clean_title,
+        "company": clean_company,
+        "saved": False,
+        "status": "not_applied",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await matches_collection.insert_one(record)
@@ -66,27 +76,76 @@ async def match_resume_to_jd(
         matched_skills=matched_skills,
         missing_skills=missing_skills,
         suggestions=suggestions,
+        job_title=clean_title,
+        company=clean_company,
+        saved=False,
+        status="not_applied",
     )
 
 
-async def get_history(current_user: dict, limit: int = 20) -> list[HistoryItem]:
-    """Return match history for the authenticated user."""
-    cursor = (
-        matches_collection.find({"user_id": current_user["user_id"]})
-        .sort("created_at", -1)
-        .limit(limit)
+def _to_history_item(doc: dict) -> HistoryItem:
+    return HistoryItem(
+        match_id=doc["match_id"],
+        match_score=doc["match_score"],
+        missing_skills=doc["missing_skills"],
+        created_at=doc["created_at"],
+        job_title=doc.get("job_title"),
+        company=doc.get("company"),
+        saved=bool(doc.get("saved", False)),
+        status=doc.get("status", "not_applied"),
     )
-    items = []
-    async for doc in cursor:
-        items.append(
-            HistoryItem(
-                match_id=doc["match_id"],
-                match_score=doc["match_score"],
-                missing_skills=doc["missing_skills"],
-                created_at=doc["created_at"],
-            )
-        )
-    return items
+
+
+async def get_history(
+    current_user: dict,
+    limit: int = 20,
+    saved: bool | None = None,
+    status_filter: MatchStatus | None = None,
+) -> list[HistoryItem]:
+    """Return match history for the authenticated user, with optional saved/status filters."""
+    query: dict = {"user_id": current_user["user_id"]}
+    if saved is not None:
+        query["saved"] = saved
+    if status_filter is not None:
+        query["status"] = status_filter
+
+    cursor = matches_collection.find(query).sort("created_at", -1).limit(limit)
+    return [_to_history_item(doc) async for doc in cursor]
+
+
+async def toggle_save_match(
+    match_id: str, current_user: dict, saved: bool | None = None
+) -> HistoryItem:
+    """Toggle or set `saved` on a match record owned by the current user."""
+    doc = await matches_collection.find_one({"match_id": match_id})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
+    if doc["user_id"] != current_user["user_id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
+
+    new_saved = (not bool(doc.get("saved", False))) if saved is None else saved
+    await matches_collection.update_one(
+        {"match_id": match_id}, {"$set": {"saved": new_saved}}
+    )
+    doc["saved"] = new_saved
+    return _to_history_item(doc)
+
+
+async def update_match_status(
+    match_id: str, status_value: MatchStatus, current_user: dict
+) -> HistoryItem:
+    """Update `status` on a match record owned by the current user."""
+    doc = await matches_collection.find_one({"match_id": match_id})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
+    if doc["user_id"] != current_user["user_id"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
+
+    await matches_collection.update_one(
+        {"match_id": match_id}, {"$set": {"status": status_value}}
+    )
+    doc["status"] = status_value
+    return _to_history_item(doc)
 
 
 async def get_stats(current_user: dict) -> StatsResponse:

@@ -1,24 +1,30 @@
 import { useEffect, useState } from "react";
-import Header from "../components/Header";
 import { useAuth } from "../context/AuthContext";
+import { useDemo } from "../context/DemoContext";
 import { getStats } from "../api";
+import { mockDashboardStats, mockUser } from "../demoData";
 
 export default function Profile() {
   const { user } = useAuth();
+  const { isDemoMode } = useDemo();
+  const activeUser = isDemoMode ? mockUser : user;
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
+    if (isDemoMode) {
+      setStats({
+        total_matches: mockDashboardStats.total_resumes_analyzed,
+        average_match_score: mockDashboardStats.average_ats_score,
+      });
+      return;
+    }
     getStats()
       .then(setStats)
       .catch(() => {});
-  }, []);
+  }, [isDemoMode]);
 
   return (
-    <div className="min-h-screen px-4 sm:px-8">
-      <div className="max-w-5xl mx-auto">
-        <Header />
-
-        <div className="max-w-lg mt-10 space-y-6 pb-16">
+    <div className="max-w-lg space-y-6">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-8">
             <h1 className="font-display font-semibold text-2xl tracking-tight">
               Profile
@@ -30,11 +36,11 @@ export default function Profile() {
             <dl className="mt-6 space-y-3 text-sm">
               <div>
                 <dt className="text-muted">Name</dt>
-                <dd className="font-medium text-slate-900">{user?.name}</dd>
+                <dd className="font-medium text-slate-900">{activeUser?.name}</dd>
               </div>
               <div>
                 <dt className="text-muted">Email</dt>
-                <dd className="font-medium text-slate-900">{user?.email}</dd>
+                <dd className="font-medium text-slate-900">{activeUser?.email}</dd>
               </div>
             </dl>
           </div>
@@ -58,7 +64,5 @@ export default function Profile() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
+      );
+    }

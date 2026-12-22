@@ -1,0 +1,183 @@
+const now = Date.now();
+const daysAgo = (d) => new Date(now - d * 24 * 60 * 60 * 1000).toISOString();
+
+export const mockUser = {
+  user_id: "demo-user-001",
+  name: "Demo User",
+  email: "demo@matchly.ai",
+  created_at: daysAgo(48),
+};
+
+export const mockHistory = [
+  {
+    match_id: "demo-match-1",
+    job_title: "Senior Python Backend Engineer",
+    company: "Stripe",
+    match_score: 88.5,
+    matched_skills: ["python", "fastapi", "postgresql", "docker", "redis", "rest api"],
+    missing_skills: ["kubernetes"],
+    suggestions: [
+      "Highlight any container orchestration or Kubernetes exposure in your deployment bullets.",
+      "Quantify API throughput and latency improvements in your FastAPI projects.",
+    ],
+    saved: true,
+    status: "interviewing",
+    created_at: daysAgo(2),
+  },
+  {
+    match_id: "demo-match-2",
+    job_title: "AI Backend Engineer",
+    company: "Anthropic",
+    match_score: 84.2,
+    matched_skills: ["python", "fastapi", "mongodb", "docker", "llm"],
+    missing_skills: ["aws", "terraform"],
+    suggestions: [
+      "Mention any cloud deployment experience on AWS or infrastructure-as-code with Terraform.",
+      "Emphasize your production LLM and embedding pipeline work.",
+    ],
+    saved: true,
+    status: "applied",
+    created_at: daysAgo(6),
+  },
+  {
+    match_id: "demo-match-3",
+    job_title: "Backend Software Engineer",
+    company: "Linear",
+    match_score: 79.4,
+    matched_skills: ["python", "postgresql", "redis", "docker"],
+    missing_skills: ["graphql", "typescript"],
+    suggestions: [
+      "Add GraphQL or TypeScript experience if you've used them in full-stack MERN projects.",
+      "Surface your Redis caching and database indexing optimizations.",
+    ],
+    saved: false,
+    status: "applied",
+    created_at: daysAgo(11),
+  },
+  {
+    match_id: "demo-match-4",
+    job_title: "Platform Engineer",
+    company: "Vercel",
+    match_score: 64.0,
+    matched_skills: ["docker", "python", "redis"],
+    missing_skills: ["kubernetes", "aws", "go"],
+    suggestions: [
+      "Highlight any Kubernetes or AWS ECS/EKS experience, even from personal projects.",
+      "Consider adding a Go microservice or CLI project if targeting platform roles.",
+    ],
+    saved: false,
+    status: "not_applied",
+    created_at: daysAgo(18),
+  },
+  {
+    match_id: "demo-match-5",
+    job_title: "Full Stack AI Engineer",
+    company: "Notion",
+    match_score: 91.0,
+    matched_skills: ["python", "fastapi", "react", "mongodb", "docker", "tailwind"],
+    missing_skills: [],
+    suggestions: [
+      "Strong match — tailor your top summary to mirror Notion's product-engineering focus.",
+    ],
+    saved: true,
+    status: "offer",
+    created_at: daysAgo(24),
+  },
+  {
+    match_id: "demo-match-6",
+    job_title: "Python Developer",
+    company: "Datadog",
+    match_score: 72.5,
+    matched_skills: ["python", "docker", "postgresql"],
+    missing_skills: ["kubernetes", "kafka"],
+    suggestions: [
+      "Mention any event-driven or message-queue experience to bridge the Kafka gap.",
+    ],
+    saved: false,
+    status: "rejected",
+    created_at: daysAgo(33),
+  },
+  {
+    match_id: "demo-match-7",
+    job_title: "Backend Engineer (API)",
+    company: "Supabase",
+    match_score: 81.0,
+    matched_skills: ["python", "postgresql", "docker", "rest api"],
+    missing_skills: ["typescript"],
+    suggestions: [
+      "Surface your TypeScript/Node.js background from MERN projects alongside Python.",
+    ],
+    saved: false,
+    status: "applied",
+    created_at: daysAgo(41),
+  },
+  {
+    match_id: "demo-match-8",
+    job_title: "ML Infrastructure Engineer",
+    company: "Scale AI",
+    match_score: 58.3,
+    matched_skills: ["python", "docker"],
+    missing_skills: ["kubernetes", "aws", "pytorch"],
+    suggestions: [
+      "Add PyTorch or model-serving benchmarks if you have hands-on ML infra experience.",
+    ],
+    saved: false,
+    status: "not_applied",
+    created_at: daysAgo(50),
+  },
+];
+
+export const mockDashboardStats = {
+  total_resumes_analyzed: 8,
+  resumes_analyzed_this_month: 4,
+  average_ats_score: 77.36,
+  ats_score_change_this_month: 4.2,
+  jobs_matched: 8,
+  skills_identified: 9,
+  monthly_trend: [
+    { month: "Jul", count: 0 },
+    { month: "Aug", count: 0 },
+    { month: "Sep", count: 0 },
+    { month: "Oct", count: 1 },
+    { month: "Nov", count: 3 },
+    { month: "Dec", count: 4 },
+  ],
+  skill_gap_overview: [
+    { skill: "kubernetes", gap_percent: 50.0 },
+    { skill: "aws", gap_percent: 37.5 },
+    { skill: "typescript", gap_percent: 25.0 },
+    { skill: "terraform", gap_percent: 12.5 },
+    { skill: "kafka", gap_percent: 12.5 },
+  ],
+  recent_analyses: [
+    {
+      match_id: "demo-match-1",
+      label: "Senior Python Backend Engineer · Stripe",
+      score: 88.5,
+      relative_time: "2 days ago",
+    },
+    {
+      match_id: "demo-match-2",
+      label: "AI Backend Engineer · Anthropic",
+      score: 84.2,
+      relative_time: "6 days ago",
+    },
+    {
+      match_id: "demo-match-3",
+      label: "Backend Software Engineer · Linear",
+      score: 79.4,
+      relative_time: "11 days ago",
+    },
+    {
+      match_id: "demo-match-4",
+      label: "Platform Engineer · Vercel",
+      score: 64.0,
+      relative_time: "18 days ago",
+    },
+  ],
+  recommended_actions: [
+    "Highlight any Kubernetes or container orchestration experience to close your most frequent skill gap (50% of matches).",
+    "Mention AWS deployment or infrastructure-as-code experience prominently in your projects section.",
+    "Surface your TypeScript/Node.js background from MERN projects when applying to hybrid backend roles.",
+  ],
+};

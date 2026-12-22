@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../components/Header";
 import { getDashboard } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { useDemo } from "../context/DemoContext";
+import { mockDashboardStats, mockUser } from "../demoData";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
 export default function Settings() {
   const { user, token, setUser, logout } = useAuth();
+  const { isDemoMode, showDemoToast } = useDemo();
+  const activeUser = isDemoMode ? mockUser : user;
   const navigate = useNavigate();
 
   // Profile state
@@ -35,20 +38,28 @@ export default function Settings() {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      setEmail(user.email || "");
+    if (activeUser) {
+      setName(activeUser.name || "");
+      setEmail(activeUser.email || "");
     }
-  }, [user]);
+  }, [activeUser]);
 
   useEffect(() => {
+    if (isDemoMode) {
+      setTotalAnalyzed(mockDashboardStats.total_resumes_analyzed);
+      return;
+    }
     getDashboard()
       .then((d) => setTotalAnalyzed(d.total_resumes_analyzed))
       .catch(() => {});
-  }, []);
+  }, [isDemoMode]);
 
   async function handleProfileSubmit(e) {
     e.preventDefault();
+    if (isDemoMode) {
+      showDemoToast();
+      return;
+    }
     setProfileMsg(null);
     setProfileErr(null);
     setProfileLoading(true);
@@ -74,6 +85,10 @@ export default function Settings() {
 
   async function handlePasswordSubmit(e) {
     e.preventDefault();
+    if (isDemoMode) {
+      showDemoToast();
+      return;
+    }
     setPwMsg(null);
     setPwErr(null);
 
@@ -110,6 +125,11 @@ export default function Settings() {
 
   async function handleDeleteAccount(e) {
     e.preventDefault();
+    if (isDemoMode) {
+      showDemoToast();
+      setShowDeleteModal(false);
+      return;
+    }
     setDeleteErr(null);
     setDeleteLoading(true);
     try {
@@ -132,8 +152,8 @@ export default function Settings() {
     }
   }
 
-  const memberSince = user?.created_at
-    ? new Date(user.created_at).toLocaleDateString(undefined, {
+  const memberSince = activeUser?.created_at
+    ? new Date(activeUser.created_at).toLocaleDateString(undefined, {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -141,11 +161,9 @@ export default function Settings() {
     : "—";
 
   return (
-    <div className="min-h-screen bg-canvas text-ink px-4 sm:px-8">
-      <div className="max-w-5xl mx-auto pb-16">
-        <Header />
-
-        <div className="max-w-2xl mt-6 space-y-6">
+    <div>
+      <div>
+        <div className="max-w-2xl space-y-6">
           <div>
             <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-tight">
               Settings
