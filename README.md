@@ -13,7 +13,8 @@ with the same MongoDB/Redis/Docker stack used in production systems.
 
 ```
 ┌──────────────┐      multipart/form-data       ┌───────────────────┐
-│  React (TBD) │ ─────────────────────────────▶ │   FastAPI backend │
+│ React + Vite │ ─────────────────────────────▶ │   FastAPI (MVC)   │
+│  (Tailwind)  │      + JWT Bearer Auth         │                   │
 └──────────────┘                                 └─────────┬─────────┘
                                                              │
                      ┌───────────────────────────────────────┼───────────────────────────┐
@@ -61,9 +62,11 @@ with the same MongoDB/Redis/Docker stack used in production systems.
 4. **Redis caching** — embeddings are cached by a hash of the input
    text, so re-matching the same JD against multiple resumes (or vice
    versa) doesn't re-pay the embedding API cost.
-5. **MongoDB** stores match history so results aren't just stateless —
-   this is the hook for a future "track your applications over time"
-   feature.
+5. **MongoDB** stores user accounts and per-user match history, powering
+   the analytics dashboard (`/api/dashboard`), skill mastery tracking
+   (`/api/stats`), and match history (`/api/history`).
+6. **JWT Authentication** — `bcrypt` password hashing and `PyJWT`
+   24-hour bearer tokens protect all match, analytics, and account routes.
 
 **One-line pitch:** "Matchly.ai uses Gemini embeddings for semantic
 resume-JD matching, combines that with explainable keyword-level skill
@@ -98,7 +101,7 @@ packages touches your disk.
    ```bash
    cd backend
    cp .env.example .env
-   # edit .env: paste your GEMINI_API_KEY, MONGO_URI, and REDIS_URL
+   # edit .env: paste your GEMINI_API_KEY, JWT_SECRET, MONGO_URI, and REDIS_URL
    ```
 
 5. **Create a virtual environment and install dependencies:**
@@ -117,6 +120,15 @@ packages touches your disk.
    everything from the browser, no curl needed) at
    `http://localhost:8000/docs`.
 
+8. **Run the frontend (in a separate terminal):**
+   ```bash
+   cd frontend
+   cp .env.example .env
+   npm install
+   npm run dev
+   ```
+   Frontend is live at `http://localhost:5173`.
+
 ## Setup (with Docker — alternative, if you later have the disk space)
 
 ```bash
@@ -129,10 +141,27 @@ The `Dockerfile` and `docker-compose.yml` are kept in this repo either
 way — it's worth mentioning in interviews that the app is containerized
 and cloud-DB-ready, even if you developed it locally without Docker.
 
+## API Endpoints
+
+### Auth
+- `POST /api/auth/register` — Register a new user and return a JWT
+- `POST /api/auth/login` — Authenticate and return a JWT
+- `GET /api/auth/me` — Get current user profile (protected)
+- `PATCH /api/auth/me` — Update name and/or email (protected)
+- `PATCH /api/auth/me/password` — Change password with `bcrypt` verification (protected)
+- `DELETE /api/auth/me` — Delete account and all match records (protected)
+
+### Matching & Analytics (all protected)
+- `POST /api/match` — Analyze resume against JD
+- `GET /api/history` — Get user's match history
+- `GET /api/stats` — Get user's match stats and per-skill mastery
+- `GET /api/dashboard` — Get full analytics dashboard data
+
 ## Try it
 
 ```bash
 curl -X POST http://localhost:8000/api/match \
+  -H "Authorization: Bearer <your_jwt_token>" \
   -F "resume_file=@/path/to/resume.pdf" \
   -F "jd_text=We need a Python developer with FastAPI, Docker, and AWS experience..."
 ```

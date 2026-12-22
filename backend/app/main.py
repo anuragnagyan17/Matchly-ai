@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import match
+from app.routes import auth_routes, match_routes
 
 app = FastAPI(
     title="Matchly.ai",
@@ -17,7 +17,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(match.router)
+app.include_router(auth_routes.router)
+app.include_router(match_routes.router)
 
 
 @app.get("/health")
